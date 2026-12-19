@@ -23,12 +23,9 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    public SecurityConfig(
-            JwtAuthenticationFilter jwtAuthenticationFilter) {
-
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
-
 
     // Password hashing
     @Bean
@@ -36,13 +33,11 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-
     // CORS configuration
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
 
-        CorsConfiguration configuration =
-                new CorsConfiguration();
+        CorsConfiguration configuration = new CorsConfiguration();
 
         String frontendUrl = System.getenv("FRONTEND_URL");
 
@@ -50,37 +45,23 @@ public class SecurityConfig {
             frontendUrl = "http://localhost:3000";
         }
 
-        configuration.setAllowedOrigins(
-                List.of(frontendUrl)
-        );
+        configuration.setAllowedOrigins(List.of(frontendUrl));
 
         configuration.setAllowedMethods(
-                List.of(
-                        "GET",
-                        "POST",
-                        "PUT",
-                        "DELETE",
-                        "OPTIONS"
-                )
+                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
         );
 
-        configuration.setAllowedHeaders(
-                List.of("*")
-        );
+        configuration.setAllowedHeaders(List.of("*"));
 
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();
 
-        source.registerCorsConfiguration(
-                "/**",
-                configuration
-        );
+        source.registerCorsConfiguration("/**", configuration);
 
         return source;
     }
-
 
     // Spring Security rules
     @Bean
@@ -88,7 +69,6 @@ public class SecurityConfig {
             HttpSecurity http) throws Exception {
 
         http
-
                 // Disable CSRF for REST API
                 .csrf(csrf -> csrf.disable())
 
@@ -104,30 +84,34 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
+                        // Public root endpoint
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/"
+                        ).permitAll()
+
+                        // Public health check for Cron Job
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/health"
+                        ).permitAll()
+
                         // Allow browser preflight requests
                         .requestMatchers(
                                 HttpMethod.OPTIONS,
                                 "/**"
                         ).permitAll()
 
-
-                        // PUBLIC AUTH APIs
+                        // Public authentication APIs
                         .requestMatchers(
                                 "/api/auth/**"
                         ).permitAll()
 
-
-                        // =========================
                         // CATEGORIES
-                        // =========================
-
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/categories/**"
-                        ).hasAnyRole(
-                                "ADMIN",
-                                "STAFF"
-                        )
+                        ).hasAnyRole("ADMIN", "STAFF")
 
                         .requestMatchers(
                                 HttpMethod.POST,
@@ -144,18 +128,11 @@ public class SecurityConfig {
                                 "/api/categories/**"
                         ).hasRole("ADMIN")
 
-
-                        // =========================
                         // SUPPLIERS
-                        // =========================
-
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/suppliers/**"
-                        ).hasAnyRole(
-                                "ADMIN",
-                                "STAFF"
-                        )
+                        ).hasAnyRole("ADMIN", "STAFF")
 
                         .requestMatchers(
                                 HttpMethod.POST,
@@ -172,74 +149,47 @@ public class SecurityConfig {
                                 "/api/suppliers/**"
                         ).hasRole("ADMIN")
 
-
-                        // =========================
                         // PRODUCTS
-                        // =========================
-
-                        // ADMIN + STAFF can view products
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/products/**"
-                        ).hasAnyRole(
-                                "ADMIN",
-                                "STAFF"
-                        )
+                        ).hasAnyRole("ADMIN", "STAFF")
 
-                        // Only ADMIN can add products
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/products/**"
                         ).hasRole("ADMIN")
 
-                        // Only ADMIN can update products
                         .requestMatchers(
                                 HttpMethod.PUT,
                                 "/api/products/**"
                         ).hasRole("ADMIN")
 
-                        // Only ADMIN can delete products
                         .requestMatchers(
                                 HttpMethod.DELETE,
                                 "/api/products/**"
                         ).hasRole("ADMIN")
 
-
-                        // =========================
                         // STOCK TRANSACTIONS
-                        // =========================
-
-                        // ADMIN + STAFF can view stock history
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/stock-transactions/**"
-                        ).hasAnyRole(
-                                "ADMIN",
-                                "STAFF"
-                        )
+                        ).hasAnyRole("ADMIN", "STAFF")
 
-
-                        // =========================
                         // USERS
-                        // =========================
-
-                        // Only ADMIN can manage users
                         .requestMatchers(
                                 "/api/users/**"
                         ).hasRole("ADMIN")
 
-
-                        // Everything else requires login
+                        // All other endpoints require authentication
                         .anyRequest().authenticated()
                 )
-
 
                 // JWT filter
                 .addFilterBefore(
                         jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class
                 );
-
 
         return http.build();
     }
